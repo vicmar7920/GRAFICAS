@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FISIO-GRAF STUDIO · Carpetas, Curvas Suaves &amp; Resaltador</title>
+  <style>
+    :root {
+      --bg: #fdf5f9;
+      --bg-grad: linear-gradient(135deg, #fdf4f8 0%, #f1f6ff 50%, #f2fbf6 100%);
+      --surface: rgba(255, 255, 255, 0.94);
+      --surface-2: #f7f3fc;
+      --text: #221c35;
+      --text-muted: #675d7d;
+      --primary: #d9468f;
+      --secondary: #3b82f6;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --border: rgba(217, 70, 143, 0.24);
+      --shadow: 0 12px 30px rgba(45, 35, 75, 0.09);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-grad);
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border-bottom: 1.5px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 13px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #fff; display: grid; place-items: center; font-size: 20px;
+      box-shadow: 0 5px 14px rgba(217, 70, 143, 0.25);
+    }
+    .brand h1 {
+      margin: 0; font-size: 1.15rem; font-weight: 900;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand span { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+
+    .btn {
+      border: none; border-radius: 12px; padding: 8px 12px;
+      font-weight: 800; font-size: 0.8rem; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 0.13s, box-shadow 0.13s;
+      box-shadow: 0 3px 9px rgba(0, 0, 0, 0.06);
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: var(--secondary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-accent { background: var(--accent); color: #1f1b24; }
+    .btn-ghost {
+      background: #fff; color: var(--text);
+      border: 1.5px solid var(--border); box-shadow: none;
+    }
+    .btn-ghost.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 0.74rem; border-radius: 10px; }
+
+    /* WORKSPACE */
+    .workspace {
+      display: grid;
+      grid-template-columns: 325px 1fr;
+      gap: 15px;
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; padding: 10px; }
+    }
+
+    /* PANEL IZQUIERDO CON PESTAÑAS (CARPETAS vs ESTRUCTURA) */
+    .control-panel {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      max-height: calc(100vh - 84px);
+      overflow-y: auto;
+    }
+    @media (max-width: 980px) { .control-panel { max-height: none; } }
+
+    .side-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .side-tab {
+      border: none;
+      border-radius: 10px;
+      padding: 8px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-muted);
+    }
+    .side-tab.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(217, 70, 143, 0.25);
+    }
+
+    .panel-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 11px;
+    }
+    .panel-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 0.83rem;
+      font-weight: 900;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+    .field-row label { font-size: 0.72rem; font-weight: 800; color: var(--text-muted); }
+    .ctrl {
+      width: 100%; padding: 7px 9px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: #fff;
+      font-family: inherit; font-size: 0.81rem; font-weight: 700;
+      color: var(--text); outline: none;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+
+    .zone-item {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 11px; padding: 7px; margin-bottom: 6px; font-size: 0.75rem;
+    }
+    .zone-item-top { display: flex; gap: 5px; align-items: center; margin-bottom: 5px; }
+
+    /* CARPETAS Y FICHAS GUARDADAS */
+    .folder-pill {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: #fff; margin-bottom: 6px; cursor: pointer; font-weight: 800; font-size: 0.8rem;
+    }
+    .folder-pill.active {
+      border-color: var(--primary); background: #fff4fa; color: var(--primary);
+    }
+    .saved-graph-card {
+      background: #fff; border: 1.5px solid var(--border);
+      border-radius: 13px; padding: 8px; margin-bottom: 8px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .saved-graph-card img {
+      width: 100%; height: 95px; object-fit: contain;
+      background: #fafafa; border-radius: 8px; border: 1px solid #eee;
+    }
+
+    /* ÁREA DERECHA: HERRAMIENTAS + LIENZO */
+    .canvas-area {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tool-ribbon {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 9px 11px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+    }
+
+    .color-dot {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2.5px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      cursor: pointer;
+    }
+    .color-dot.active { transform: scale(1.22); outline: 2.5px solid var(--text); }
+
+    /* PALETA RESALTADOR TRANSLÚCIDO */
+    .hl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      background: #fff;
+      padding: 6px 11px;
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .hl-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(0,0,0,0.1);
+      font-size: 0.73rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #1e1b2e;
+      transition: transform 0.12s;
+    }
+    .hl-chip:hover { transform: scale(1.05); }
+    .hl-chip.active { outline: 2.5px solid var(--primary); }
+
+    /* LIENZO TRIPLE CAPA:
+       1. gridLayer (zonas sombreadas, cuadrícula, ejes X/Y movibles)
+       2. highlightLayer (resaltador translúcido real que no tapa la tinta)
+       3. drawLayer (curvas, parábolas, líneas entrecortadas, texto) */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.04);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 540px;
+      touch-action: none;
+    }
+    #gridLayer, #highlightLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    #highlightLayer {
+      opacity: 0.36; /* Transparencia uniforme real tipo marcador iPad */
+    }
+    #drawLayer {
+      position: relative;
+      z-index: 3;
+      cursor: crosshair;
+    }
+
+    .hint-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🎨</div>
+      <div>
+        <h1>FISIO-GRAF STUDIO</h1>
+        <span>Carpetas, Curvas Suaves / Parábolas &amp; Resaltador Translúcido</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:7px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="saveCurrentGraphToFolder()">💾 Guardar en Carpeta</button>
+      <button class="btn btn-accent btn-sm" onclick="loadCyclePreset()">🌸 Ejemplo Ciclo (Día 14)</button>
+      <button class="btn btn-ghost btn-sm" onclick="resetBlankStudio()">📄 Nuevo Limpio</button>
+      <button class="btn btn-success" onclick="exportPng()">📸 Descargar PNG</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- PANEL IZQUIERDO -->
+    <aside class="control-panel">
+      <div class="side-tabs">
+        <button class="side-tab active" id="tabBtnStruct" onclick="switchSideTab('struct')">📐 Ejes y Fases</button>
+        <button class="side-tab" id="tabBtnFolders" onclick="switchSideTab('folders')">📁 Mis Carpetas (<span id="savedBadge">0</span>)</button>
+      </div>
+
+      <!-- VISTA 1: EJES, ZONAS Y TICKS -->
+      <div id="viewStruct" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="panel-box">
+          <h3>📐 1. Título y Ejes Movibles</h3>
+          <div class="field-row">
+            <label>Título del Gráfico</label>
+            <input type="text" id="inpTitle" class="ctrl" value="Mi Gráfico Fisiológico" oninput="renderStructure()" />
+          </div>
+          <div class="grid-2">
+            <div class="field-row">
+              <label>Eje Y (↑)</label>
+              <input type="text" id="inpYLabel" class="ctrl" value="mV / Concentración" oninput="renderStructure()" />
+            </div>
+            <div class="field-row">
+              <label>Eje X (→)</label>
+              <input type="text" id="inpXLabel" class="ctrl" value="Tiempo (ms / días)" oninput="renderStructure()" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field-row">
+              <label>Mover Eje Y (Izq ↔ Der)</label>
+              <input type="range" id="rngAxisX" min="50" max="520" value="100" oninput="renderStructure()" />
+            </div>
+            <div class="field-row">
+              <label>Mover Eje X (Arriba ↕ Abajo)</label>
+              <input type="range" id="rngAxisY" min="110" max="475" value="445" oninput="renderStructure()" />
+            </div>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="btn btn-ghost btn-sm" id="btnToggleAxes" onclick="toggleShowAxes()">👁️ Ejes: ON</button>
+            <button class="btn btn-ghost btn-sm" id="btnToggleGrid" onclick="toggleShowGrid()">#️⃣ Cuadrícula: ON</button>
+            <button class="btn btn-ghost btn-sm" onclick="centerAxesCross()">➕ 4 Cuadrantes</button>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3>
+            <span>🌈 2. Zonas Sombreadas y Fases</span>
+            <button class="btn btn-primary btn-sm" onclick="addZone()">+ Zona</button>
+          </h3>
+          <div id="zonesList"></div>
+        </div>
+
+        <div class="panel-box">
+          <h3>
+            <span>📏 3. Valores en Ejes (Ticks)</span>
+            <button class="btn btn-secondary btn-sm" onclick="addTick()">+ Marca</button>
+          </h3>
+          <div id="ticksList"></div>
+        </div>
+      </div>
+
+      <!-- VISTA 2: CARPETAS DE GRÁFICOS GUARDADOS -->
+      <div id="viewFolders" style="display:none;flex-direction:column;gap:10px;">
+        <div class="panel-box">
+          <h3>
+            <span>📁 Carpetas por Materia</span>
+            <button class="btn btn-primary btn-sm" onclick="createFolderPrompt()">+ Carpeta</button>
+          </h3>
+          <div id="foldersList"></div>
+        </div>
+
+        <div class="panel-box">
+          <h3 id="currentFolderHeader">🖼️ Gráficos en Carpeta</h3>
+          <div id="savedGraphsList"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- PANEL DERECHO: HERRAMIENTAS + LIENZO -->
+    <main class="canvas-area">
+      <div class="tool-ribbon">
+        <button class="btn btn-ghost btn-sm active" id="tool_pen" onclick="setTool('pen')">✏️ Mano Alzada Suave</button>
+        <button class="btn btn-ghost btn-sm" id="tool_parabola" onclick="setTool('parabola')">〰️ Curva / Parábola</button>
+        <button class="btn btn-ghost btn-sm" id="tool_dashed" onclick="setTool('dashed')">┄ Entrecortada</button>
+        <button class="btn btn-ghost btn-sm" id="tool_line" onclick="setTool('line')">📏 Recta</button>
+        <button class="btn btn-ghost btn-sm" id="tool_arrow" onclick="setTool('arrow')">↗️ Flecha</button>
+        <button class="btn btn-ghost btn-sm" id="tool_highlight" onclick="setTool('highlight')">🖍️ Resaltador</button>
+        <button class="btn btn-ghost btn-sm" id="tool_text" onclick="setTool('text')">🔤 Texto</button>
+        <button class="btn btn-ghost btn-sm" id="tool_eraser" onclick="setTool('eraser')">🧹 Borrador</button>
+
+        <span style="width:1px;height:22px;background:var(--border);"></span>
+
+        <!-- Colores de tinta -->
+        <span class="color-dot active" style="background:#1e1b2e" onclick="setColor('#1e1b2e', this)"></span>
+        <span class="color-dot" style="background:#e11d48" onclick="setColor('#e11d48', this)"></span>
+        <span class="color-dot" style="background:#2563eb" onclick="setColor('#2563eb', this)"></span>
+        <span class="color-dot" style="background:#16a34a" onclick="setColor('#16a34a', this)"></span>
+        <span class="color-dot" style="background:#9333ea" onclick="setColor('#9333ea', this)"></span>
+        <span class="color-dot" style="background:#ea580c" onclick="setColor('#ea580c', this)"></span>
+
+        <select id="strokeWidth" class="ctrl" style="width:auto;padding:5px 7px;font-size:0.75rem;">
+          <option value="2">Fino (2px)</option>
+          <option value="4" selected>Medio (4px)</option>
+          <option value="7">Grueso (7px)</option>
+          <option value="14">Ancho (14px)</option>
+        </select>
+
+        <select id="smoothLevel" class="ctrl" style="width:auto;padding:5px 7px;font-size:0.75rem;" title="Estabilizador de pulso para curvas lindas">
+          <option value="0.35">Pulso: Suave</option>
+          <option value="0.65" selected>Pulso: Ultra Estable</option>
+          <option value="0">Pulso: Directo</option>
+        </select>
+
+        <button class="btn btn-ghost btn-sm" onclick="undo()">↩️</button>
+        <button class="btn btn-ghost btn-sm" onclick="redo()">↪️</button>
+        <button class="btn btn-danger btn-sm" onclick="clearAllDrawings()">🗑️ Limpiar</button>
+      </div>
+
+      <!-- TONOS LINDOS DE RESALTADOR TRANSLÚCIDO -->
+      <div class="hl-bar">
+        <span>🖍️ Tonos Resaltador Translúcido:</span>
+        <button class="hl-chip active" style="background:#ff99c8;" onclick="pickHighlightColor('#ff66b3', this)">🌸 Rosa Chicle</button>
+        <button class="hl-chip" style="background:#a9def9;" onclick="pickHighlightColor('#38bdf8', this)">💧 Celeste Cielo</button>
+        <button class="hl-chip" style="background:#b8f2e6;" onclick="pickHighlightColor('#10b981', this)">🌿 Verde Menta</button>
+        <button class="hl-chip" style="background:#e4c1f9;" onclick="pickHighlightColor('#a855f7', this)">🔮 Lila Nube</button>
+        <button class="hl-chip" style="background:#fcf6bd;" onclick="pickHighlightColor('#facc15', this)">🍋 Amarillo Pastel</button>
+        <button class="hl-chip" style="background:#ffd6a5;" onclick="pickHighlightColor('#fb923c', this)">🍑 Durazno</button>
+      </div>
+
+      <!-- LIENZO TRIPLE CAPA -->
+      <div class="stage-wrap">
+        <canvas id="gridLayer" width="1040" height="540"></canvas>
+        <canvas id="highlightLayer" width="1040" height="540"></canvas>
+        <canvas id="drawLayer" width="1040" height="540"></canvas>
+      </div>
+
+      <div class="hint-footer">
+        <span id="toolTipText">✏️ <b>Mano Alzada Suave:</b> Estabiliza tu pulso automáticamente para que las curvas salgan prolijas.</span>
+        <span id="activeFolderStatus">📁 Carpeta activa: General</span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const gridCanvas = document.getElementById('gridLayer');
+    const gctx = gridCanvas.getContext('2d');
+    const hlCanvas = document.getElementById('highlightLayer');
+    const hctx = hlCanvas.getContext('2d');
+    const drawCanvas = document.getElementById('drawLayer');
+    const ctx = drawCanvas.getContext('2d');
+
+    const STORAGE_KEY = 'FISIO_GRAF_STUDIO_V2';
+
+    let appData = {
+      folders: [
+        { id: 'f_gen', name: 'General' },
+        { id: 'f_cardio', name: 'Cardiovascular' },
+        { id: 'f_renal', name: 'Renal y Ácido-Base' },
+        { id: 'f_endo', name: 'Endocrino y Reproductor' },
+        { id: 'f_neuro', name: 'Neuro y Excitable' }
+      ],
+      activeFolderId: 'f_gen',
+      savedGraphs: []
+    };
+
+    function loadStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) appData = JSON.parse(raw);
+      } catch (e) {}
+    }
+    function saveStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        alert('Almacenamiento lleno. Descargá tus gráficos en PNG o borrá alguno antiguo.');
+      }
+      updateSavedCount();
+    }
+
+    let showAxes = true;
+    let showGrid = true;
+
+    let zones = [
+      { id: 1, startPct: 0, endPct: 50, color: '#fce7f3', topText: 'FASE FOLICULAR', bottomText: 'Menstruación / Proliferativa', divider: true },
+      { id: 2, startPct: 50, endPct: 100, color: '#dbeafe', topText: 'FASE LÚTEA', bottomText: 'Fase Secretora', divider: false }
+    ];
+
+    let ticks = [
+      { id: 1, axis: 'X', posPct: 50, label: 'Día 14 (Ovulación)' },
+      { id: 2, axis: 'X', posPct: 100, label: 'Día 28' }
+    ];
+
+    /* HERRAMIENTAS DE DIBUJO */
+    let currentTool = 'pen'; // pen | parabola | dashed | line | arrow | highlight | text | eraser
+    let currentColor = '#1e1b2e';
+    let highlightColor = '#ff66b3';
+
+    let isPointerDown = false;
+    let startPt = { x: 0, y: 0 };
+    let smoothPt = { x: 0, y: 0 };
+    let pointsBuffer = [];
+    let parabolaPhase = 0; // 0: arrastrando base inicio->fin, 1: ajustando curvatura/vértice
+    let parabolaStart = null;
+    let parabolaEnd = null;
+    let snapshotInk = null;
+    let snapshotHl = null;
+
+    let undoStack = [];
+    let redoStack = [];
+
+    /* NAVEGACIÓN PANEL IZQUIERDO */
+    function switchSideTab(tab) {
+      document.getElementById('tabBtnStruct').classList.toggle('active', tab === 'struct');
+      document.getElementById('tabBtnFolders').classList.toggle('active', tab === 'folders');
+      document.getElementById('viewStruct').style.display = tab === 'struct' ? 'flex' : 'none';
+      document.getElementById('viewFolders').style.display = tab === 'folders' ? 'flex' : 'none';
+      if (tab === 'folders') renderFoldersUI();
+    }
+
+    function updateSavedCount() {
+      document.getElementById('savedBadge').textContent = appData.savedGraphs.length;
+      const f = appData.folders.find(x => x.id === appData.activeFolderId);
+      document.getElementById('activeFolderStatus').textContent = '📁 Carpeta activa: ' + (f ? f.name : 'General');
+    }
+
+    function createFolderPrompt() {
+      const name = prompt('Nombre de la nueva carpeta (ej: Respiratorio, Digestivo):');
+      if (!name || !name.trim()) return;
+      const newF = { id: 'f_' + Date.now(), name: name.trim() };
+      appData.folders.push(newF);
+      appData.activeFolderId = newF.id;
+      saveStorage();
+      renderFoldersUI();
+    }
+
+    function selectFolder(id) {
+      appData.activeFolderId = id;
+      saveStorage();
+      renderFoldersUI();
+    }
+
+    function renderFoldersUI() {
+      const fList = document.getElementById('foldersList');
+      fList.innerHTML = appData.folders.map(f => {
+        const count = appData.savedGraphs.filter(g => g.folderId === f.id).length;
+        return `
+          <div class="folder-pill ${f.id === appData.activeFolderId ? 'active' : ''}" onclick="selectFolder('${f.id}')">
+            <span>📁 ${f.name}</span>
+            <span style="background:rgba(0,0,0,0.07);padding:2px 8px;border-radius:999px;font-size:0.72rem;">${count}</span>
+          </div>
+        `;
+      }).join('');
+
+      const activeF = appData.folders.find(f => f.id === appData.activeFolderId) || appData.folders[0];
+      document.getElementById('currentFolderHeader').textContent = `🖼️ Gráficos en "${activeF.name}"`;
+
+      const items = appData.savedGraphs.filter(g => g.folderId === activeF.id);
+      const gList = document.getElementById('savedGraphsList');
+      if (!items.length) {
+        gList.innerHTML = `<p style="font-size:0.76rem;color:var(--text-muted);text-align:center;margin:10px 0;">Todavía no guardaste gráficos en esta carpeta. Tocá <b>💾 Guardar en Carpeta</b> arriba.</p>`;
+        return;
+      }
+
+      gList.innerHTML = items.map(item => `
+        <div class="saved-graph-card">
+          <strong style="font-size:0.8rem;">${item.title}</strong>
+          <img src="${item.preview}" alt="${item.title}" />
+          <div style="display:flex;gap:5px;justify-content:space-between;">
+            <button class="btn btn-secondary btn-sm" onclick="loadSavedGraph('${item.id}')">📂 Abrir y Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSavedGraph('${item.id}')">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveCurrentGraphToFolder() {
+      const title = document.getElementById('inpTitle').value.trim() || 'Gráfico sin título';
+      const merged = buildMergedCanvas();
+      const graphEntry = {
+        id: 'g_' + Date.now(),
+        folderId: appData.activeFolderId,
+        title,
+        yLabel: document.getElementById('inpYLabel').value,
+        xLabel: document.getElementById('inpXLabel').value,
+        axisX: document.getElementById('rngAxisX').value,
+        axisY: document.getElementById('rngAxisY').value,
+        zones: JSON.parse(JSON.stringify(zones)),
+        ticks: JSON.parse(JSON.stringify(ticks)),
+        inkData: drawCanvas.toDataURL(),
+        hlData: hlCanvas.toDataURL(),
+        preview: merged.toDataURL('image/png')
+      };
+
+      appData.savedGraphs.unshift(graphEntry);
+      saveStorage();
+      switchSideTab('folders');
+      alert(`✅ ¡Guardado en la carpeta "${appData.folders.find(f => f.id === appData.activeFolderId)?.name}"!`);
+    }
+
+    function loadSavedGraph(id) {
+      const item = appData.savedGraphs.find(g => g.id === id);
+      if (!item) return;
+      document.getElementById('inpTitle').value = item.title;
+      document.getElementById('inpYLabel').value = item.yLabel;
+      document.getElementById('inpXLabel').value = item.xLabel;
+      document.getElementById('rngAxisX').value = item.axisX;
+      document.getElementById('rngAxisY').value = item.axisY;
+      zones = JSON.parse(JSON.stringify(item.zones));
+      ticks = JSON.parse(JSON.stringify(item.ticks));
+
+      renderZonesUI();
+      renderTicksUI();
+      renderStructure();
+
+      restoreLayerFromUrl(ctx, drawCanvas, item.inkData);
+      restoreLayerFromUrl(hctx, hlCanvas, item.hlData, () => {
+        undoStack = [{ ink: item.inkData, hl: item.hlData }];
+        redoStack = [];
+      });
+      switchSideTab('struct');
+    }
+
+    function deleteSavedGraph(id) {
+      if (!confirm('¿Eliminar este gráfico guardado?')) return;
+      appData.savedGraphs = appData.savedGraphs.filter(g => g.id !== id);
+      saveStorage();
+      renderFoldersUI();
+    }
+
+    /* ZONAS SOMBREADAS Y FRANJAS */
+    function renderZonesUI() {
+      const box = document.getElementById('zonesList');
+      box.innerHTML = zones.map((z, idx) => `
+        <div class="zone-item">
+          <div class="zone-item-top">
+            <input type="color" value="${z.color}" style="width:26px;height:24px;border:none;cursor:pointer;" onchange="zones[${idx}].color=this.value;renderStructure()" />
+            <span style="font-weight:800;">De</span>
+            <input type="number" min="0" max="100" value="${z.startPct}" class="ctrl" style="width:52px;padding:3px 4px;" oninput="zones[${idx}].startPct=Number(this.value);renderStructure()" />
+            <span>% a</span>
+            <input type="number" min="0" max="100" value="${z.endPct}" class="ctrl" style="width:52px;padding:3px 4px;" oninput="zones[${idx}].endPct=Number(this.value);renderStructure()" />
+            <span>%</span>
+            <button class="btn btn-danger btn-sm" style="margin-left:auto;padding:3px 7px;" onclick="zones.splice(${idx},1);renderZonesUI();renderStructure()">✖</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:4px;">
+            <input type="text" class="ctrl" style="padding:4px 6px;font-size:0.74rem;" placeholder="Arriba (ej: F. Folicular)" value="${z.topText}" oninput="zones[${idx}].topText=this.value;renderStructure()" />
+            <input type="text" class="ctrl" style="padding:4px 6px;font-size:0.74rem;" placeholder="Abajo (ej: Proliferativa)" value="${z.bottomText}" oninput="zones[${idx}].bottomText=this.value;renderStructure()" />
+          </div>
+          <label style="font-size:0.7rem;font-weight:700;display:flex;align-items:center;gap:5px;cursor:pointer;">
+            <input type="checkbox" ${z.divider ? 'checked' : ''} onchange="zones[${idx}].divider=this.checked;renderStructure()" />
+            Línea entrecortada al límite
+          </label>
+        </div>
+      `).join('');
+    }
+
+    function addZone() {
+      zones.push({ id: Date.now(), startPct: 50, endPct: 75, color: '#fef3c7', topText: 'Fase', bottomText: 'Detalle', divider: true });
+      renderZonesUI();
+      renderStructure();
+    }
+
+    function renderTicksUI() {
+      const box = document.getElementById('ticksList');
+      box.innerHTML = ticks.map((t, idx) => `
+        <div style="display:flex;gap:5px;align-items:center;margin-bottom:6px;">
+          <select class="ctrl" style="width:52px;padding:4px;" onchange="ticks[${idx}].axis=this.value;renderStructure()">
+            <option value="X" ${t.axis === 'X' ? 'selected' : ''}>X</option>
+            <option value="Y" ${t.axis === 'Y' ? 'selected' : ''}>Y</option>
+          </select>
+          <input type="number" min="0" max="100" value="${t.posPct}" class="ctrl" style="width:54px;padding:4px;" oninput="ticks[${idx}].posPct=Number(this.value);renderStructure()" />
+          <input type="text" value="${t.label}" class="ctrl" style="padding:4px 6px;font-size:0.74rem;" placeholder="Valor" oninput="ticks[${idx}].label=this.value;renderStructure()" />
+          <button class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="ticks.splice(${idx},1);renderTicksUI();renderStructure()">✖</button>
+        </div>
+      `).join('');
+    }
+
+    function addTick() {
+      ticks.push({ id: Date.now(), axis: 'Y', posPct: 50, label: 'Valor' });
+      renderTicksUI();
+      renderStructure();
+    }
+
+    function renderStructure() {
+      const W = gridCanvas.width;
+      const H = gridCanvas.height;
+      const axisX = Number(document.getElementById('rngAxisX').value);
+      const axisY = Number(document.getElementById('rngAxisY').value);
+      const plotRight = W - 55;
+      const plotTop = 78;
+      const plotW = plotRight - axisX;
+      const plotH = axisY - plotTop;
+
+      gctx.clearRect(0, 0, W, H);
+      gctx.fillStyle = '#ffffff';
+      gctx.fillRect(0, 0, W, H);
+
+      zones.forEach(z => {
+        const x1 = axisX + (plotW * (z.startPct / 100));
+        const x2 = axisX + (plotW * (z.endPct / 100));
+        const zw = Math.max(0, x2 - x1);
+
+        gctx.fillStyle = z.color + '80';
+        gctx.fillRect(x1, plotTop, zw, plotH);
+
+        if (z.topText) {
+          gctx.fillStyle = z.color;
+          gctx.fillRect(x1, 38, zw, 32);
+          gctx.strokeStyle = 'rgba(0,0,0,0.12)';
+          gctx.strokeRect(x1, 38, zw, 32);
+          gctx.fillStyle = '#1e1b2e';
+          gctx.font = 'bold 13px Segoe UI, sans-serif';
+          gctx.textAlign = 'center';
+          gctx.fillText(z.topText, x1 + zw / 2, 58);
+        }
+
+        if (z.bottomText) {
+          gctx.fillStyle = z.color;
+          gctx.fillRect(x1, axisY + 28, zw, 30);
+          gctx.strokeStyle = 'rgba(0,0,0,0.12)';
+          gctx.strokeRect(x1, axisY + 28, zw, 30);
+          gctx.fillStyle = '#1e1b2e';
+          gctx.font = 'bold 12px Segoe UI, sans-serif';
+          gctx.textAlign = 'center';
+          gctx.fillText(z.bottomText, x1 + zw / 2, axisY + 47);
+        }
+
+        if (z.divider) {
+          gctx.save();
+          gctx.setLineDash([8, 6]);
+          gctx.strokeStyle = '#64748b';
+          gctx.lineWidth = 2;
+          gctx.beginPath();
+          gctx.moveTo(x2, 38);
+          gctx.lineTo(x2, axisY + 58);
+          gctx.stroke();
+          gctx.restore();
+        }
+      });
+
+      gctx.textAlign = 'left';
+
+      if (showGrid) {
+        gctx.save();
+        gctx.strokeStyle = 'rgba(100, 116, 139, 0.15)';
+        gctx.lineWidth = 1;
+        for (let x = 25; x < W; x += 25) { gctx.beginPath(); gctx.moveTo(x, 0); gctx.lineTo(x, H); gctx.stroke(); }
+        for (let y = 25; y < H; y += 25) { gctx.beginPath(); gctx.moveTo(0, y); gctx.lineTo(W, y); gctx.stroke(); }
+        gctx.restore();
+      }
+
+      gctx.fillStyle = '#1e1b2e';
+      gctx.font = '900 18px Segoe UI, sans-serif';
+      gctx.fillText(document.getElementById('inpTitle').value, 24, 26);
+
+      if (showAxes) {
+        gctx.save();
+        gctx.strokeStyle = '#1e293b';
+        gctx.fillStyle = '#1e293b';
+        gctx.lineWidth = 3;
+
+        gctx.beginPath();
+        gctx.moveTo(axisX, plotTop - 10);
+        gctx.lineTo(axisX, H - 35);
+        gctx.stroke();
+        gctx.beginPath();
+        gctx.moveTo(axisX - 7, plotTop + 2);
+        gctx.lineTo(axisX, plotTop - 12);
+        gctx.lineTo(axisX + 7, plotTop + 2);
+        gctx.stroke();
+
+        gctx.beginPath();
+        gctx.moveTo(35, axisY);
+        gctx.lineTo(plotRight + 14, axisY);
+        gctx.stroke();
+        gctx.beginPath();
+        gctx.moveTo(plotRight + 2, axisY - 7);
+        gctx.lineTo(plotRight + 16, axisY);
+        gctx.lineTo(plotRight + 2, axisY + 7);
+        gctx.stroke();
+
+        gctx.font = 'bold 14px Segoe UI, sans-serif';
+        gctx.fillText(document.getElementById('inpYLabel').value, Math.max(12, axisX - 35), plotTop - 18);
+        gctx.fillText(document.getElementById('inpXLabel').value, plotRight - 95, axisY - 10);
+
+        ticks.forEach(t => {
+          gctx.font = 'bold 12px Segoe UI, sans-serif';
+          if (t.axis === 'X') {
+            const tx = axisX + (plotW * (t.posPct / 100));
+            gctx.beginPath(); gctx.moveTo(tx, axisY - 6); gctx.lineTo(tx, axisY + 6); gctx.stroke();
+            gctx.textAlign = 'center';
+            gctx.fillText(t.label, tx, axisY + 21);
+            gctx.textAlign = 'left';
+          } else {
+            const ty = axisY - (plotH * (t.posPct / 100));
+            gctx.beginPath(); gctx.moveTo(axisX - 6, ty); gctx.lineTo(axisX + 6, ty); gctx.stroke();
+            gctx.textAlign = 'right';
+            gctx.fillText(t.label, axisX - 10, ty + 4);
+            gctx.textAlign = 'left';
+          }
+        });
+        gctx.restore();
+      }
+    }
+
+    function toggleShowAxes() {
+      showAxes = !showAxes;
+      document.getElementById('btnToggleAxes').textContent = showAxes ? '👁️ Ejes: ON' : '🙈 Ejes: OFF';
+      renderStructure();
+    }
+    function toggleShowGrid() {
+      showGrid = !showGrid;
+      document.getElementById('btnToggleGrid').textContent = showGrid ? '#️⃣ Cuadrícula: ON' : '#️⃣ Cuadrícula: OFF';
+      renderStructure();
+    }
+    function centerAxesCross() {
+      document.getElementById('rngAxisX').value = 480;
+      document.getElementById('rngAxisY').value = 280;
+      renderStructure();
+    }
+
+    function loadCyclePreset() {
+      document.getElementById('inpTitle').value = 'Ciclo Sexual Femenino (Ovárico y Endometrial)';
+      document.getElementById('inpYLabel').value = 'Hormonas (LH, FSH, E2, P4)';
+      document.getElementById('inpXLabel').value = 'Días del ciclo';
+      document.getElementById('rngAxisX').value = 95;
+      document.getElementById('rngAxisY').value = 445;
+      zones = [
+        { id: 1, startPct: 0, endPct: 18, color: '#ffe4e6', topText: 'FASE FOLICULAR', bottomText: 'Menstruación', divider: true },
+        { id: 2, startPct: 18, endPct: 50, color: '#fce7f3', topText: 'FASE FOLICULAR', bottomText: 'Fase Proliferativa', divider: true },
+        { id: 3, startPct: 50, endPct: 100, color: '#dbeafe', topText: 'FASE LÚTEA', bottomText: 'Fase Secretora', divider: false }
+      ];
+      ticks = [
+        { id: 1, axis: 'X', posPct: 18, label: 'Día 5' },
+        { id: 2, axis: 'X', posPct: 50, label: 'Día 14 (Ovulación)' },
+        { id: 3, axis: 'X', posPct: 100, label: 'Día 28' }
+      ];
+      renderZonesUI();
+      renderTicksUI();
+      renderStructure();
+    }
+
+    function resetBlankStudio() {
+      document.getElementById('inpTitle').value = 'Nuevo Gráfico';
+      zones = [];
+      ticks = [];
+      renderZonesUI();
+      renderTicksUI();
+      renderStructure();
+      clearAllDrawings();
+    }
+
+    /* SELECCIÓN DE HERRAMIENTAS */
+    const TOOL_TIPS = {
+      pen: '✏️ <b>Mano Alzada Suave:</b> Estabiliza tu pulso automáticamente para que las curvas salgan prolijas.',
+      parabola: '〰️ <b>Curva / Parábola (2 pasos):</b> 1) Arrastrá desde el inicio hasta el final de la curva. 2) Mové el lápiz/mouse para darle la altura o curvatura exacta y tocá para fijar.',
+      dashed: '┄ <b>Línea Entrecortada:</b> Arrastrá recto para marcar proyecciones hacia los ejes (ej. Día 14, Reobase, Tm).',
+      line: '📏 <b>Línea Recta:</b> Trazá rectas limpias de punto a punto.',
+      arrow: '↗️ <b>Flecha:</b> Señalá picos, pendientes o desplazamientos de curvas.',
+      highlight: '🖍️ <b>Resaltador Translúcido:</b> Pinta en una capa transparente suave sin oscurecerse ni tapar tus líneas.',
+      text: '🔤 <b>Texto:</b> Tocá en cualquier lugar del lienzo para colocar una etiqueta limpia.',
+      eraser: '🧹 <b>Borrador:</b> Borra tanto tinta como resaltador donde pases.'
+    };
+
+    function setTool(tool) {
+      currentTool = tool;
+      parabolaPhase = 0;
+      document.querySelectorAll('[id^="tool_"]').forEach(b => b.classList.remove('active'));
+      const btn = document.getElementById('tool_' + tool);
+      if (btn) btn.classList.add('active');
+      document.getElementById('toolTipText').innerHTML = TOOL_TIPS[tool] || '';
+    }
+
+    function setColor(hex, el) {
+      currentColor = hex;
+      if (currentTool === 'eraser' || currentTool === 'highlight') setTool('pen');
+      document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+
+    function pickHighlightColor(hex, el) {
+      highlightColor = hex;
+      setTool('highlight');
+      document.querySelectorAll('.hl-chip').forEach(c => c.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+
+    /* HISTORIAL UNDO / REDO PARA AMBAS CAPAS */
+    function pushHistory() {
+      undoStack.push({ ink: drawCanvas.toDataURL(), hl: hlCanvas.toDataURL() });
+      if (undoStack.length > 35) undoStack.shift();
+      redoStack = [];
+    }
+
+    function undo() {
+      if (undoStack.length <= 1) return;
+      redoStack.push(undoStack.pop());
+      const prev = undoStack[undoStack.length - 1];
+      restoreLayerFromUrl(ctx, drawCanvas, prev.ink);
+      restoreLayerFromUrl(hctx, hlCanvas, prev.hl);
+    }
+
+    function redo() {
+      if (!redoStack.length) return;
+      const next = redoStack.pop();
+      undoStack.push(next);
+      restoreLayerFromUrl(ctx, drawCanvas, next.ink);
+      restoreLayerFromUrl(hctx, hlCanvas, next.hl);
+    }
+
+    function restoreLayerFromUrl(context, canvasEl, url, cb) {
+      const img = new Image();
+      img.onload = () => {
+        context.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        context.drawImage(img, 0, 0);
+        if (cb) cb();
+      };
+      img.src = url;
+    }
+
+    function clearAllDrawings() {
+      ctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      hctx.clearRect(0, 0, hlCanvas.width, hlCanvas.height);
+      parabolaPhase = 0;
+      undoStack = [{ ink: drawCanvas.toDataURL(), hl: hlCanvas.toDataURL() }];
+      redoStack = [];
+    }
+
+    function getPt(e) {
+      const r = drawCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - r.left) * (drawCanvas.width / r.width),
+        y: (e.clientY - r.top) * (drawCanvas.height / r.height)
+      };
+    }
+
+    /* INTERACCIÓN CON APPLE PENCIL / MOUSE */
+    drawCanvas.addEventListener('pointerdown', e => {
+      const pt = getPt(e);
+
+      // Herramienta Texto
+      if (currentTool === 'text') {
+        const txt = prompt('Escribí la etiqueta para este punto:');
+        if (txt && txt.trim()) {
+          ctx.save();
+          ctx.font = 'bold 15px Segoe UI, sans-serif';
+          const pad = 8;
+          const tw = ctx.measureText(txt).width;
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.strokeStyle = currentColor;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(pt.x - pad, pt.y - 18, tw + pad * 2, 26, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = currentColor;
+          ctx.fillText(txt, pt.x, pt.y);
+          ctx.restore();
+          pushHistory();
+        }
+        return;
+      }
+
+      // Herramienta Parábola / Curva Suave (Paso 2: fijar vértice con un toque)
+      if (currentTool === 'parabola' && parabolaPhase === 1) {
+        parabolaPhase = 0;
+        pushHistory();
+        return;
+      }
+
+      isPointerDown = true;
+      drawCanvas.setPointerCapture(e.pointerId);
+      startPt = pt;
+      smoothPt = { x: pt.x, y: pt.y };
+      pointsBuffer = [pt];
+
+      if (currentTool === 'parabola') {
+        parabolaStart = pt;
+        snapshotInk = ctx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+      } else if (currentTool === 'line' || currentTool === 'arrow' || currentTool === 'dashed') {
+        snapshotInk = ctx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+      } else if (currentTool === 'highlight') {
+        hctx.lineCap = 'round';
+        hctx.lineJoin = 'round';
+        hctx.strokeStyle = highlightColor;
+        hctx.lineWidth = 22;
+        hctx.beginPath();
+        hctx.moveTo(pt.x, pt.y);
+      } else if (currentTool === 'pen') {
+        snapshotInk = ctx.getImageData(0, 0, drawCanvas.width, drawCanvas.height);
+      }
+    });
+
+    drawCanvas.addEventListener('pointermove', e => {
+      const pt = getPt(e);
+      const width = Number(document.getElementById('strokeWidth').value);
+
+      // Si estamos en paso 2 de Parábola ajustando la curvatura
+      if (currentTool === 'parabola' && parabolaPhase === 1 && parabolaStart && parabolaEnd) {
+        ctx.putImageData(snapshotInk, 0, 0);
+        // Calcular punto de control cuadrático para que la curva pase exactamente por el cursor (pt)
+        const cpx = 2 * pt.x - 0.5 * (parabolaStart.x + parabolaEnd.x);
+        const cpy = 2 * pt.y - 0.5 * (parabolaStart.y + parabolaEnd.y);
+        ctx.save();
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(parabolaStart.x, parabolaStart.y);
+        ctx.quadraticCurveTo(cpx, cpy, parabolaEnd.x, parabolaEnd.y);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      if (!isPointerDown) return;
+
+      if (currentTool === 'parabola') {
+        ctx.putImageData(snapshotInk, 0, 0);
+        ctx.save();
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = width;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(parabolaStart.x, parabolaStart.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.restore();
+        parabolaEnd = pt;
+        return;
+      }
+
+      if (currentTool === 'line' || currentTool === 'arrow' || currentTool === 'dashed') {
+        ctx.putImageData(snapshotInk, 0, 0);
+        ctx.save();
+        ctx.strokeStyle = currentColor;
+        ctx.fillStyle = currentColor;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        if (currentTool === 'dashed') ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.moveTo(startPt.x, startPt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+
+        if (currentTool === 'arrow') {
+          const angle = Math.atan2(pt.y - startPt.y, pt.x - startPt.x);
+          const head = 13 + width;
+          ctx.beginPath();
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x - head * Math.cos(angle - Math.PI / 6), pt.y - head * Math.sin(angle - Math.PI / 6));
+          ctx.lineTo(pt.x - head * Math.cos(angle + Math.PI / 6), pt.y - head * Math.sin(angle + Math.PI / 6));
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
+
+      if (currentTool === 'highlight') {
+        hctx.lineTo(pt.x, pt.y);
+        hctx.stroke();
+        return;
+      }
+
+      if (currentTool === 'eraser') {
+        const erSize = width * 3.5;
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, erSize / 2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        hctx.save();
+        hctx.globalCompositeOperation = 'destination-out';
+        hctx.beginPath(); hctx.arc(pt.x, pt.y, erSize / 2, 0, Math.PI * 2); hctx.fill();
+        hctx.restore();
+        return;
+      }
+
+      // MANO ALZADA CON ESTABILIZADOR Y CURVAS SUAVIZADAS (QUADRATIC SPLINE)
+      if (currentTool === 'pen') {
+        const smoothFactor = Number(document.getElementById('smoothLevel').value);
+        smoothPt.x = smoothPt.x * smoothFactor + pt.x * (1 - smoothFactor);
+        smoothPt.y = smoothPt.y * smoothFactor + pt.y * (1 - smoothFactor);
+        pointsBuffer.push({ x: smoothPt.x, y: smoothPt.y });
+
+        ctx.putImageData(snapshotInk, 0, 0);
+        ctx.save();
+        ctx.strokeStyle = currentColor;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(pointsBuffer[0].x, pointsBuffer[0].y);
+        for (let i = 1; i < pointsBuffer.length - 1; i++) {
+          const midX = (pointsBuffer[i].x + pointsBuffer[i + 1].x) / 2;
+          const midY = (pointsBuffer[i].y + pointsBuffer[i + 1].y) / 2;
+          ctx.quadraticCurveTo(pointsBuffer[i].x, pointsBuffer[i].y, midX, midY);
+        }
+        const last = pointsBuffer[pointsBuffer.length - 1];
+        ctx.lineTo(last.x, last.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    drawCanvas.addEventListener('pointerup', e => {
+      if (!isPointerDown) return;
+      isPointerDown = false;
+
+      if (currentTool === 'parabola' && parabolaStart && parabolaEnd) {
+        parabolaPhase = 1;
+        return;
+      }
+
+      pushHistory();
+    });
+
+    /* COMBINAR LAS 3 CAPAS PARA GUARDAR O EXPORTAR PNG */
+    function buildMergedCanvas() {
+      const merged = document.createElement('canvas');
+      merged.width = gridCanvas.width;
+      merged.height = gridCanvas.height;
+      const mctx = merged.getContext('2d');
+
+      mctx.drawImage(gridCanvas, 0, 0);
+      mctx.save();
+      mctx.globalAlpha = 0.36;
+      mctx.drawImage(hlCanvas, 0, 0);
+      mctx.restore();
+      mctx.drawImage(drawCanvas, 0, 0);
+      return merged;
+    }
+
+    function exportPng() {
+      const merged = buildMergedCanvas();
+      const title = document.getElementById('inpTitle').value.trim() || 'Grafico_Fisiologia';
+      const a = document.createElement('a');
+      a.download = `${title.replace(/\s+/g, '_')}.png`;
+      a.href = merged.toDataURL('image/png');
+      a.click();
+    }
+
+    /* INICIALIZAR */
+    loadStorage();
+    updateSavedCount();
+    renderZonesUI();
+    renderTicksUI();
+    renderStructure();
+    clearAllDrawings();
+  </script>
+</body>
+</html>
